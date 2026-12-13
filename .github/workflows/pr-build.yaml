@@ -1,0 +1,66 @@
+name: PR build
+
+# Full install + test + build, so a pull request (Dependabot, plugin updates,
+# manual) cannot reach v5 with a build that deploy.yaml would reject.
+# workflow_dispatch lets update-plugins.yaml run it on its own branch, because
+# pull requests opened with GITHUB_TOKEN do not trigger pull_request workflows.
+
+on:
+  pull_request:
+    branches:
+      - v5
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Cache dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Cache Quartz plugins
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .quartz/plugins
+          key: ${{ runner.os }}-plugins-${{ hashFiles('quartz.lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-plugins-
+
+      - run: npm ci
+
+      - name: Install Quartz plugins
+        run: npx quartz plugin install
+
+      - name: Test
+        run: npm test
+
+      - name: Build Quartz
+        run: npx quartz build
+
+      - name: Verify build output
+        run: |
+          test -s public/index.html
+          test -s public/static/contentIndex.json
+          node -e 'const n=Object.keys(require("./public/static/contentIndex.json")).length; if (n < 5) { console.error("contentIndex has only " + n + " pages"); process.exit(1) } console.log(n + " pages indexed")'
