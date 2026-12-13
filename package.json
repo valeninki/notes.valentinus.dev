@@ -46,7 +46,7 @@
     "chokidar": "^6.0.0",
     "esbuild-sass-plugin": "^3.7.0",
     "github-slugger": "^2.0.0",
-    "globby": "^16.2.4",
+    "globby": "^17.0.0",
     "hast-util-to-jsx-runtime": "^2.3.7",
     "isomorphic-git": "^1.44.8",
     "lightningcss": "^1.33.0",
