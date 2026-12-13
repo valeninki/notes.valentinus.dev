@@ -4,17 +4,34 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "chore(deps)"
+    # Only minor and patch updates are grouped. Major updates are not matched by
+    # the group, so each one arrives as its own pull request for review.
     groups:
       production-dependencies:
         applies-to: "version-updates"
+        update-types:
+          - "minor"
+          - "patch"
         patterns:
           - "*"
+    ignore:
+      # Quartz plugins declare preact ^10 as a peer dependency. preact 11 breaks
+      # `npm ci` (ERESOLVE) until Quartz itself moves to it.
+      - dependency-name: "preact"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "chore(deps)"
     groups:
       ci-dependencies:
         applies-to: "version-updates"
+        update-types:
+          - "minor"
+          - "patch"
         patterns:
           - "*"
